@@ -1,0 +1,37 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Start server and run tests
+        run: |
+          node server.mjs > /tmp/neowise-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/ > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              cat /tmp/neowise-server.log
+              echo "Server did not become ready in time"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          node --test server.test.mjs frontend.test.mjs ai.test.mjs
