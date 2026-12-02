@@ -4,84 +4,367 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Входящие заявки</title>
+  <title>Входящие заявки — AI-помощник</title>
+
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      max-width: 40rem;
-      margin: 2rem auto;
-      padding: 0 1rem;
-      font: 1rem/1.5 system-ui, sans-serif;
+      margin: 0;
+      background: #f1f5f9;
+      color: #1e293b;
+      font: 15px/1.6 system-ui, -apple-system, sans-serif;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+
+    header {
+      margin-bottom: 32px;
+    }
+
+    .brand {
+      color: #4f46e5;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0;
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -1px;
+    }
+
+    h2 {
+      margin: 0 0 20px;
+      font-size: 18px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #64748b;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      gap: 24px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
     }
 
     textarea {
-      box-sizing: border-box;
       display: block;
       width: 100%;
-      margin: .5rem 0;
-      padding: .5rem;
+      min-height: 180px;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e293b;
       font: inherit;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px #e0e7ff;
+    }
+
+    .input-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 6px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .input-meta[data-over-limit="true"] {
+      color: #b91c1c;
     }
 
     button {
-      padding: .4rem .8rem;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
       font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
     }
 
-    pre {
+    button:focus-visible {
+      outline: 3px solid #818cf8;
+      outline-offset: 3px;
+    }
+
+    .primary-button {
+      width: 100%;
+      margin-top: 20px;
+      background: #4f46e5;
+      color: #ffffff;
+    }
+
+    .primary-button:hover {
+      background: #4338ca;
+    }
+
+    .secondary-button {
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .secondary-button:hover {
+      background: #e0e7ff;
+    }
+
+    .keyboard-hint {
+      display: block;
+      margin-top: 10px;
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #64748b;
+      overflow-wrap: anywhere;
+    }
+
+    .status[data-state="loading"] {
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .status[data-state="ready"] {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .status[data-state="manual_review"] {
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    .status[data-state="invalid_input"],
+    .status[data-state="payload_too_large"] {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .spinner {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      border: 2px solid #c7d2fe;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .result-content {
+      margin-top: 24px;
+    }
+
+    .field-label {
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748b;
+    }
+
+    .topic {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+    }
+
+    .draft {
+      display: block;
+      width: 100%;
+      min-height: 100px;
+      margin: 0;
+      padding: 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: inherit;
+      resize: vertical;
+    }
+
+    .draft-section {
+      margin-top: 24px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .copy-status {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    footer {
+      margin-top: 24px;
+      color: #64748b;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        padding: 24px 16px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .card {
+        padding: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+      }
+
+      button,
+      textarea {
+        transition: none;
+      }
     }
   </style>
 </head>
 
 <body>
-  <h1>Входящие заявки</h1>
-  <form>
-    <label for="message">Текст заявки</label>
-    <textarea id="message" rows="4"></textarea>
-    <button type="submit">Разобрать заявку</button>
-  </form>
-  <pre id="result" aria-live="polite"></pre>
+  <main class="container">
+    <header>
+      <div class="brand">AI Triage</div>
+      <h1>Входящие заявки</h1>
+      <p class="subtitle">
+        AI-помощник для обработки клиентских обращений
+      </p>
+    </header>
+
+    <div class="workspace">
+      <section class="card">
+        <h2>Новая заявка</h2>
+
+        <form>
+          <label for="message">Текст заявки</label>
+
+          <textarea id="message" rows="6" placeholder="Например: Сколько стоит доставка заказа?"></textarea>
+          <div id="input-meta" class="input-meta" aria-live="polite">
+            <span id="character-count">0 символов</span>
+            <span id="byte-count">0 / 16 384 байт</span>
+          </div>
+
+          <button type="submit" class="primary-button">
+            Разобрать заявку
+          </button>
+
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Результат обработки</h2>
+
+        <div id="status" class="status" data-state="idle" role="status">
+          <span id="spinner" class="spinner" aria-hidden="true" hidden></span>
+
+          <span id="status-text">
+            Введите текст заявки для начала обработки.
+          </span>
+        </div>
+
+        <div id="result-content" class="result-content" hidden>
+          <div class="field-label">Категория заявки</div>
+          <span id="topic" class="topic"></span>
+
+          <div class="draft-section">
+            <div class="field-label">Черновик ответа</div>
+            <textarea id="draft" class="draft" aria-label="Редактируемый черновик ответа"></textarea>
+          </div>
+
+          <div class="actions">
+            <button id="copy" class="secondary-button" type="button">
+              Копировать ответ
+            </button>
+
+            <span id="copy-status" class="copy-status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      AI формирует черновик. Окончательное решение принимает менеджер.
+    </footer>
+  </main>
+
   <script type="module">
-    const form = document.querySelector("form");
-      const result = document.querySelector("#result");
+    import { mountTriageForm } from "./frontend.mjs";
 
-      let latestRequestId = 0;
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const requestId = ++latestRequestId;
-        result.textContent = "Обработка заявки...";
-
-        try {
-          const reply = await fetch("/api/triage", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              text: document.querySelector("#message").value
-            }),
-          });
-
-          const data = await reply.json();
-          if (requestId !== latestRequestId) return;
-          if (data.status === "ready") {
-            const topics = {
-              delivery: "Доставка",
-              pricing: "Стоимость",
-              other: "Другое"
-            };
-
-            result.textContent =
-              `Тема: ${topics[data.topic]}\n\nЧерновик ответа:\n${data.draft}`;
-          } else if (data.status === "invalid_input") {
-            result.textContent = "Введите текст заявки.";
-          } else {
-            result.textContent = "Необходимо обработать заявку вручную.";
-          }
-        } catch {
-          if (requestId !== latestRequestId) return;
-          result.textContent = "Необходимо обработать заявку вручную.";
-        }
-      });
+    mountTriageForm(document);
   </script>
 </body>
 
