@@ -1,16 +1,38 @@
 <!doctype html>
 <html lang="ru">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Входящие заявки</title>
   <style>
-    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
-    textarea { box-sizing: border-box; display: block; width: 100%; margin: .5rem 0; padding: .5rem; font: inherit; }
-    button { padding: .4rem .8rem; font: inherit; }
-    pre { white-space: pre-wrap; }
+    body {
+      max-width: 40rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    textarea {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      margin: .5rem 0;
+      padding: .5rem;
+      font: inherit;
+    }
+
+    button {
+      padding: .4rem .8rem;
+      font: inherit;
+    }
+
+    pre {
+      white-space: pre-wrap;
+    }
   </style>
 </head>
+
 <body>
   <h1>Входящие заявки</h1>
   <form>
@@ -21,16 +43,46 @@
   <pre id="result" aria-live="polite"></pre>
   <script type="module">
     const form = document.querySelector("form");
-    const result = document.querySelector("#result");
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const reply = await fetch("/api/triage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.querySelector("#message").value }),
+      const result = document.querySelector("#result");
+
+      let latestRequestId = 0;
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const requestId = ++latestRequestId;
+        result.textContent = "Обработка заявки...";
+
+        try {
+          const reply = await fetch("/api/triage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text: document.querySelector("#message").value
+            }),
+          });
+
+          const data = await reply.json();
+          if (requestId !== latestRequestId) return;
+          if (data.status === "ready") {
+            const topics = {
+              delivery: "Доставка",
+              pricing: "Стоимость",
+              other: "Другое"
+            };
+
+            result.textContent =
+              `Тема: ${topics[data.topic]}\n\nЧерновик ответа:\n${data.draft}`;
+          } else if (data.status === "invalid_input") {
+            result.textContent = "Введите текст заявки.";
+          } else {
+            result.textContent = "Необходимо обработать заявку вручную.";
+          }
+        } catch {
+          if (requestId !== latestRequestId) return;
+          result.textContent = "Необходимо обработать заявку вручную.";
+        }
       });
-      result.textContent = JSON.stringify(await reply.json(), null, 2);
-    });
   </script>
 </body>
+
 </html>
